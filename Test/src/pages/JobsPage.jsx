@@ -11,7 +11,7 @@ function JobsPage() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        fetch('http://https://interview-management-system-production-f88c36ce.up.railway.app/api/jobs')
+        fetch('https://interview-management-system-production-f88c36ce.up.railway.app/api/jobs')
             .then((response) => {
                 if (!response.ok) {
                     throw new Error('Failed to fetch jobs');

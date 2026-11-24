@@ -42,7 +42,7 @@ function Login() {
         setMessage('');
 
         try {
-            const response = await fetch('http://https://interview-management-system-production-f88c36ce.up.railway.app/api/login', {
+            const response = await fetch('https://interview-management-system-production-f88c36ce.up.railway.app/api/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
