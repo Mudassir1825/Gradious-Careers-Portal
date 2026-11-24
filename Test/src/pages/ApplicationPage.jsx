@@ -32,7 +32,7 @@ function ApplicationPage() {
             }
 
             try {
-                const response = await fetch('http://localhost:5000/api/applications', {
+                const response = await fetch('http://https://interview-management-system-production-f88c36ce.up.railway.app/api/applications', {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
@@ -108,7 +108,7 @@ function ApplicationPage() {
         setMessage('');
 
         try {
-            const response = await fetch('http://localhost:5000/api/applications', {
+            const response = await fetch('http://https://interview-management-system-production-f88c36ce.up.railway.app/api/applications', {
                 method: 'POST',
                 headers: {
                     Authorization: `Bearer ${token}`
