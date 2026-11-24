@@ -1,0 +1,178 @@
+.application-page {
+    min-height: 100vh;
+    background: #f5f7fb;
+}
+
+.application-container {
+    max-width: 750px;
+    margin: 50px auto;
+    padding: 40px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+.application-header {
+    margin-bottom: 30px;
+}
+
+.application-header h1 {
+    color: #1e293b;
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+.application-header p {
+    color: #64748b;
+}
+
+.application-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    font-weight: 600;
+    color: #334155;
+}
+
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.form-group textarea {
+    resize: vertical;
+}
+
+.form-group small {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.submit-application-btn {
+    padding: 14px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.submit-application-btn:hover {
+    background: #1d4ed8;
+}
+
+.already-applied-card {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 45px 35px;
+    background: white;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e5e7eb;
+}
+
+.already-applied-icon {
+    width: 90px;
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 25px;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.already-applied-card h1 {
+    color: #1e293b;
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.already-applied-card > p {
+    color: #64748b;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.already-applied-job {
+    margin: 25px 0;
+    padding: 20px;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+.already-applied-job h3 {
+    color: #2563eb;
+    margin-bottom: 8px;
+}
+
+.already-applied-job p {
+    color: #64748b;
+}
+
+.view-applications-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 9px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    transition: 0.3s;
+}
+
+.view-applications-btn:hover {
+    background: #1d4ed8;
+}
+
+.back-to-jobs-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: #f1f5f9;
+    color: #334155;
+    text-decoration: none;
+    border-radius: 9px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.back-to-jobs-btn:hover {
+    background: #e2e8f0;
+}
+
+@media (max-width: 768px) {
+    .already-applied-card {
+        margin: 20px 15px;
+        padding: 30px 20px;
+    }
+}

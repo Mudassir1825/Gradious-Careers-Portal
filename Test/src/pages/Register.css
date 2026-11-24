@@ -1,0 +1,153 @@
+.register-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 15px;
+    background: linear-gradient(120deg, #eff6ff, #f5f3ff);
+}
+
+.register-card {
+    width: 100%;
+    max-width: 480px;
+    background: white;
+    padding: 35px 40px;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+.register-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.register-header h1 {
+    font-size: 27px;
+    color: #2563eb;
+    margin-bottom: 20px;
+}
+
+.register-header h1 span {
+    color: #7c3aed;
+}
+
+.register-header h2 {
+    font-size: 25px;
+    color: #1e293b;
+    margin-bottom: 10px;
+}
+
+.register-header p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.register-form-group {
+    margin-bottom: 18px;
+}
+
+.register-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-weight: 600;
+}
+
+.register-form-group input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    outline: none;
+    font-size: 14px;
+}
+
+.register-form-group input:focus {
+    border-color: #2563eb;
+}
+
+.register-password-field {
+    display: flex;
+    align-items: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+}
+
+.register-password-field:focus-within {
+    border-color: #2563eb;
+}
+
+.register-password-field input {
+    border: none;
+}
+
+.register-password-field button {
+    border: none;
+    background: white;
+    color: #2563eb;
+    padding: 10px;
+    cursor: pointer;
+}
+
+.register-submit {
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+.register-submit:hover {
+    background: #1d4ed8;
+}
+
+.register-message {
+    text-align: center;
+    margin-top: 15px;
+    color: #2563eb;
+    font-size: 14px;
+}
+
+.register-login-link {
+    text-align: center;
+    margin-top: 22px;
+    color: #64748b;
+}
+
+.register-login-link a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.register-back-home {
+    text-align: center;
+    margin-top: 18px;
+}
+
+.register-back-home a {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.register-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 15px;
+    background: linear-gradient(120deg, #eff6ff, #f5f3ff);
+    overflow-y: auto;
+}
+
+@media (max-width: 480px) {
+    .register-card {
+        padding: 25px 20px;
+    }
+}
+
