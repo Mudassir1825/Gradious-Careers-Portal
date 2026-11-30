@@ -23,11 +23,15 @@ connection.connect((error) => {
             full_name VARCHAR(100) NOT NULL,
             email VARCHAR(150) NOT NULL UNIQUE,
             password VARCHAR(255) NOT NULL,
+            role VARCHAR(20) DEFAULT 'candidate',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     `, (err) => {
-        if (err) console.log('Users table error:', err);
-        else console.log('Users table ready!');
+        if (err) {
+            console.log('Users table error:', err);
+        } else {
+            console.log('Users table ready!');
+        }
     });
 
     // Create jobs table
@@ -44,14 +48,18 @@ connection.connect((error) => {
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     `, (err) => {
-        if (err) console.log('Jobs table error:', err);
-        else console.log('Jobs table ready!');
+        if (err) {
+            console.log('Jobs table error:', err);
+        } else {
+            console.log('Jobs table ready!');
+        }
     });
 
     // Create applications table
     connection.query(`
         CREATE TABLE IF NOT EXISTS applications (
             id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
             job_id INT NOT NULL,
             applicant_name VARCHAR(100) NOT NULL,
             email VARCHAR(150) NOT NULL,
@@ -60,11 +68,15 @@ connection.connect((error) => {
             resume_filename VARCHAR(255),
             status VARCHAR(50) DEFAULT 'Pending',
             applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
         )
     `, (err) => {
-        if (err) console.log('Applications table error:', err);
-        else console.log('Applications table ready!');
+        if (err) {
+            console.log('Applications table error:', err);
+        } else {
+            console.log('Applications table ready!');
+        }
     });
 });
 

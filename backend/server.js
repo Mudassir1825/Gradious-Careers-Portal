@@ -15,7 +15,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 const JWT_SECRET = process.env.JWT_SECRET || 'gradious_secret_key';
 const ADMIN_REGISTRATION_KEY = process.env.ADMIN_REGISTRATION_KEY;
@@ -667,6 +667,9 @@ app.use((err, req, res, next) => {
 });
 
 // Start Server
-app.listen(PORT, () => {
+console.log("Database host:", process.env.DB_HOST);
+console.log("Database port:", process.env.DB_PORT);
+
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
 });
