@@ -7,6 +7,7 @@ function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(false);
+
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
@@ -33,16 +34,11 @@ function Login() {
             return;
         }
 
-        if (role === 'recruiter') {
-            setMessage('Recruiter authentication is not implemented yet.');
-            return;
-        }
-
         setLoading(true);
         setMessage('');
 
         try {
-            const response = await fetch('https://interview-management-system-production-f88c36ce.up.railway.app/api/login', {
+            const response = await fetch('http://localhost:5000/api/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -59,14 +55,29 @@ function Login() {
                 throw new Error(data.message || 'Login failed.');
             }
 
+            // Check the actual role returned by the backend
+            if (role === 'recruiter' && data.user.role !== 'admin') {
+                throw new Error('This account is not an Admin account.');
+            }
+
+            if (role === 'candidate' && data.user.role === 'admin') {
+                throw new Error('Please select Admin / Recruiter to login.');
+            }
+
+            // Store login information
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
 
             setMessage('Login successful!');
 
+            // Redirect based on actual database role
             setTimeout(() => {
-                navigate('/');
-            }, 1000);
+                if (data.user.role === 'admin') {
+                    navigate('/admin-dashboard');
+                } else {
+                    navigate('/');
+                }
+            }, 800);
 
         } catch (error) {
             setMessage(error.message || 'Unable to connect to the server.');
@@ -85,10 +96,16 @@ function Login() {
                     <p>Login to continue your career journey.</p>
                 </div>
 
+                {/* Role Selection */}
                 <div className="role-selection">
+
                     <button
                         type="button"
-                        className={role === 'candidate' ? 'role-btn active' : 'role-btn'}
+                        className={
+                            role === 'candidate'
+                                ? 'role-btn active'
+                                : 'role-btn'
+                        }
                         onClick={() => {
                             setRole('candidate');
                             setMessage('');
@@ -99,7 +116,11 @@ function Login() {
 
                     <button
                         type="button"
-                        className={role === 'recruiter' ? 'role-btn active' : 'role-btn'}
+                        className={
+                            role === 'recruiter'
+                                ? 'role-btn active'
+                                : 'role-btn'
+                        }
                         onClick={() => {
                             setRole('recruiter');
                             setMessage('');
@@ -107,12 +128,15 @@ function Login() {
                     >
                         Admin / Recruiter
                     </button>
+
                 </div>
 
+                {/* Login Form */}
                 <form onSubmit={handleSubmit}>
 
                     <div className="form-group">
                         <label>Email Address</label>
+
                         <input
                             type="email"
                             name="email"
@@ -127,6 +151,7 @@ function Login() {
                         <label>Password</label>
 
                         <div className="password-field">
+
                             <input
                                 type={showPassword ? 'text' : 'password'}
                                 name="password"
@@ -142,17 +167,28 @@ function Login() {
                             >
                                 {showPassword ? 'Hide' : 'Show'}
                             </button>
+
                         </div>
                     </div>
 
                     <div className="forgot-password">
-                        <a href="#forgot-password">Forgot Password?</a>
+                        <Link to="/forgot-password">
+                            Forgot Password?
+                        </Link>
                     </div>
 
-                    <button type="submit" className="login-submit" disabled={loading}>
+                    <button
+                        type="submit"
+                        className="login-submit"
+                        disabled={loading}
+                    >
                         {loading
                             ? 'Logging in...'
-                            : `Login as ${role === 'candidate' ? 'Candidate' : 'Recruiter'}`}
+                            : `Login as ${
+                                role === 'candidate'
+                                    ? 'Candidate'
+                                    : 'Recruiter'
+                            }`}
                     </button>
 
                     {message && (
@@ -163,11 +199,23 @@ function Login() {
 
                 </form>
 
+                {/* Registration Links */}
                 <div className="register-link">
-                    <p>
-                        Don't have an account?
-                        <Link to="/register"> Register Now</Link>
-                    </p>
+
+                    {role === 'candidate' ? (
+                        <p>
+                            Don't have an account?
+                            <Link to="/register"> Register Now</Link>
+                        </p>
+                    ) : (
+                        <p>
+                            Need an admin account?
+                            <Link to="/admin-register">
+                                {' '}Register as Admin
+                            </Link>
+                        </p>
+                    )}
+
                 </div>
 
                 <div className="back-home">

@@ -1,14 +1,24 @@
-const express = require('express');
-const cors = require('cors');
-const db = require('./db');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+import dotenv from 'dotenv';
+dotenv.config();
+
+import express from 'express';
+import cors from 'cors';
+import db from './db.js';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 const PORT = 5000;
-const JWT_SECRET = 'gradious_secret_key';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'gradious_secret_key';
+const ADMIN_REGISTRATION_KEY = process.env.ADMIN_REGISTRATION_KEY;
 
 app.use(cors());
 app.use(express.json());
@@ -53,17 +63,32 @@ function authenticateToken(req, res, next) {
     const token = authHeader && authHeader.split(' ')[1];
 
     if (!token) {
-        return res.status(401).json({ message: 'Access denied. Please login.' });
+        return res.status(401).json({
+            message: 'Access denied. Please login.'
+        });
     }
 
     jwt.verify(token, JWT_SECRET, (err, user) => {
         if (err) {
-            return res.status(403).json({ message: 'Invalid or expired token.' });
+            return res.status(403).json({
+                message: 'Invalid or expired token.'
+            });
         }
 
         req.user = user;
         next();
     });
+}
+
+// Admin Authentication Middleware
+function authenticateAdmin(req, res, next) {
+    if (!req.user || req.user.role !== 'admin') {
+        return res.status(403).json({
+            message: 'Access denied. Admins only.'
+        });
+    }
+
+    next();
 }
 
 // Home Route
@@ -73,58 +98,294 @@ app.get('/', (req, res) => {
 
 // Test Route
 app.get('/api/test', (req, res) => {
-    res.json({ message: 'API is working successfully' });
+    res.json({
+        message: 'API is working successfully'
+    });
 });
 
 // Database Test
 app.get('/api/db-test', (req, res) => {
     db.query('SELECT 1', (err, result) => {
         if (err) {
-            return res.status(500).json({ message: 'Database connection failed' });
+            return res.status(500).json({
+                message: 'Database connection failed'
+            });
         }
 
-        res.json({ message: 'Database connected successfully' });
+        res.json({
+            message: 'Database connected successfully'
+        });
     });
 });
 
 // Get Jobs
 app.get('/api/jobs', (req, res) => {
-    db.query('SELECT * FROM jobs', (err, results) => {
+    db.query('SELECT * FROM jobs ORDER BY id DESC', (err, results) => {
         if (err) {
-            return res.status(500).json({ message: 'Error fetching jobs' });
+            console.error('Fetch jobs error:', err);
+
+            return res.status(500).json({
+                message: 'Error fetching jobs'
+            });
         }
 
         res.json(results);
     });
 });
 
-// Register
+// Admin - Add Job
+app.post('/api/jobs', authenticateToken, authenticateAdmin, (req, res) => {
+    const {
+        title,
+        company,
+        location,
+        job_type,
+        experience,
+        salary,
+        description
+    } = req.body;
+
+    if (!title || !company || !location || !description) {
+        return res.status(400).json({
+            message: 'Please fill in all required fields'
+        });
+    }
+
+    const sql = `
+        INSERT INTO jobs
+        (title, company, location, job_type, experience, salary, description)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    db.query(
+        sql,
+        [title, company, location, job_type, experience, salary, description],
+        (err, result) => {
+            if (err) {
+                console.error('Add job error:', err);
+
+                return res.status(500).json({
+                    message: 'Error adding job'
+                });
+            }
+
+            res.status(201).json({
+                message: 'Job added successfully',
+                jobId: result.insertId
+            });
+        }
+    );
+});
+
+// Admin - Edit Job
+app.put('/api/jobs/:id', authenticateToken, authenticateAdmin, (req, res) => {
+    const jobId = req.params.id;
+
+    const {
+        title,
+        company,
+        location,
+        job_type,
+        experience,
+        salary,
+        description
+    } = req.body;
+
+    if (!title || !company || !location || !description) {
+        return res.status(400).json({
+            message: 'Please fill in all required fields'
+        });
+    }
+
+    const sql = `
+        UPDATE jobs
+        SET title = ?,
+            company = ?,
+            location = ?,
+            job_type = ?,
+            experience = ?,
+            salary = ?,
+            description = ?
+        WHERE id = ?
+    `;
+
+    db.query(
+        sql,
+        [title, company, location, job_type, experience, salary, description, jobId],
+        (err, result) => {
+            if (err) {
+                console.error('Update job error:', err);
+
+                return res.status(500).json({
+                    message: 'Error updating job'
+                });
+            }
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({
+                    message: 'Job not found'
+                });
+            }
+
+            res.json({
+                message: 'Job updated successfully'
+            });
+        }
+    );
+});
+
+// Admin - Delete Job
+app.delete('/api/jobs/:id', authenticateToken, authenticateAdmin, (req, res) => {
+    const jobId = req.params.id;
+
+    const sql = 'DELETE FROM jobs WHERE id = ?';
+
+    db.query(sql, [jobId], (err, result) => {
+        if (err) {
+            console.error('Delete job error:', err);
+
+            if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+                return res.status(409).json({
+                    message: 'This job has applications. Delete or handle those applications first.'
+                });
+            }
+
+            return res.status(500).json({
+                message: 'Error deleting job'
+            });
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                message: 'Job not found'
+            });
+        }
+
+        res.json({
+            message: 'Job deleted successfully'
+        });
+    });
+});
+
+// Normal User Registration
 app.post('/api/register', async (req, res) => {
     const { full_name, email, password } = req.body;
 
     if (!full_name || !email || !password) {
-        return res.status(400).json({ message: 'All fields are required' });
+        return res.status(400).json({
+            message: 'All fields are required'
+        });
     }
 
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const sql = 'INSERT INTO users (full_name, email, password) VALUES (?, ?, ?)';
+        const sql = `
+            INSERT INTO users (full_name, email, password)
+            VALUES (?, ?, ?)
+        `;
 
         db.query(sql, [full_name, email, hashedPassword], (err, result) => {
             if (err) {
                 if (err.code === 'ER_DUP_ENTRY') {
-                    return res.status(409).json({ message: 'Email already registered' });
+                    return res.status(409).json({
+                        message: 'Email already registered'
+                    });
                 }
 
-                return res.status(500).json({ message: 'Registration failed' });
+                console.error('Registration database error:', err);
+
+                return res.status(500).json({
+                    message: 'Registration failed'
+                });
             }
 
-            res.status(201).json({ message: 'Registration successful' });
+            res.status(201).json({
+                message: 'Registration successful'
+            });
         });
     } catch (error) {
-        res.status(500).json({ message: 'Server error during registration' });
+        console.error('Registration error:', error);
+
+        res.status(500).json({
+            message: 'Server error during registration'
+        });
     }
+});
+
+// Admin Registration
+app.post('/api/admin-register', (req, res) => {
+    const { fullName, email, password, adminKey } = req.body;
+
+    if (!fullName || !email || !password || !adminKey) {
+        return res.status(400).json({
+            message: 'Please fill in all fields.'
+        });
+    }
+
+    if (!ADMIN_REGISTRATION_KEY) {
+        return res.status(500).json({
+            message: 'Admin registration is not configured.'
+        });
+    }
+
+    if (adminKey !== ADMIN_REGISTRATION_KEY) {
+        return res.status(403).json({
+            message: 'Invalid Admin Registration Key.'
+        });
+    }
+
+    const checkSql = 'SELECT id FROM users WHERE email = ?';
+
+    db.query(checkSql, [email], async (err, results) => {
+        if (err) {
+            console.error('Admin email check error:', err);
+
+            return res.status(500).json({
+                message: 'Database error.'
+            });
+        }
+
+        if (results.length > 0) {
+            return res.status(409).json({
+                message: 'Email already registered.'
+            });
+        }
+
+        try {
+            const hashedPassword = await bcrypt.hash(password, 10);
+
+            const insertSql = `
+                INSERT INTO users (full_name, email, password, role)
+                VALUES (?, ?, ?, 'admin')
+            `;
+
+            db.query(
+                insertSql,
+                [fullName, email, hashedPassword],
+                (err, result) => {
+                    if (err) {
+                        console.error('Admin registration error:', err);
+
+                        return res.status(500).json({
+                            message: 'Admin registration failed.'
+                        });
+                    }
+
+                    res.status(201).json({
+                        message: 'Admin registered successfully.',
+                        adminId: result.insertId
+                    });
+                }
+            );
+        } catch (error) {
+            console.error('Admin registration error:', error);
+
+            res.status(500).json({
+                message: 'Server error during registration.'
+            });
+        }
+    });
 });
 
 // Login
@@ -132,31 +393,48 @@ app.post('/api/login', (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-        return res.status(400).json({ message: 'Email and password are required' });
+        return res.status(400).json({
+            message: 'Email and password are required'
+        });
     }
 
     const sql = 'SELECT * FROM users WHERE email = ?';
 
     db.query(sql, [email], async (err, results) => {
         if (err) {
-            return res.status(500).json({ message: 'Login failed' });
+            console.error('Login database error:', err);
+
+            return res.status(500).json({
+                message: 'Login failed'
+            });
         }
 
         if (results.length === 0) {
-            return res.status(401).json({ message: 'Invalid email or password' });
+            return res.status(401).json({
+                message: 'Invalid email or password'
+            });
         }
 
         const user = results[0];
 
         try {
-            const passwordMatch = await bcrypt.compare(password, user.password);
+            const passwordMatch = await bcrypt.compare(
+                password,
+                user.password
+            );
 
             if (!passwordMatch) {
-                return res.status(401).json({ message: 'Invalid email or password' });
+                return res.status(401).json({
+                    message: 'Invalid email or password'
+                });
             }
 
             const token = jwt.sign(
-                { id: user.id, email: user.email },
+                {
+                    id: user.id,
+                    email: user.email,
+                    role: user.role
+                },
                 JWT_SECRET,
                 { expiresIn: '1h' }
             );
@@ -167,71 +445,122 @@ app.post('/api/login', (req, res) => {
                 user: {
                     id: user.id,
                     full_name: user.full_name,
-                    email: user.email
+                    email: user.email,
+                    role: user.role
                 }
             });
         } catch (error) {
-            res.status(500).json({ message: 'Server error during login' });
+            console.error('Login error:', error);
+
+            res.status(500).json({
+                message: 'Server error during login'
+            });
         }
     });
 });
 
 // Submit Job Application with Resume Upload
-app.post('/api/applications', authenticateToken, upload.single('resume'), (req, res) => {
-    const { job_id, applicant_name, email, phone, cover_letter } = req.body;
-    const user_id = req.user.id;
+app.post(
+    '/api/applications',
+    authenticateToken,
+    upload.single('resume'),
+    (req, res) => {
+        const {
+            job_id,
+            applicant_name,
+            email,
+            phone,
+            cover_letter
+        } = req.body;
 
-    if (!job_id || !applicant_name || !email || !phone) {
-        return res.status(400).json({ message: 'Please fill in all required fields' });
-    }
+        const user_id = req.user.id;
 
-    if (!req.file) {
-        return res.status(400).json({ message: 'Please upload your resume' });
-    }
+        if (!job_id || !applicant_name || !email || !phone) {
+            if (req.file) {
+                fs.unlink(req.file.path, () => {});
+            }
 
-    const resume_filename = req.file.filename;
-
-    const checkSql = 'SELECT id FROM applications WHERE user_id = ? AND job_id = ?';
-
-    db.query(checkSql, [user_id, job_id], (err, results) => {
-        if (err) {
-            return res.status(500).json({ message: 'Error checking application' });
+            return res.status(400).json({
+                message: 'Please fill in all required fields'
+            });
         }
 
-        if (results.length > 0) {
-            return res.status(409).json({ message: 'You have already applied for this job.' });
+        if (!req.file) {
+            return res.status(400).json({
+                message: 'Please upload your resume'
+            });
         }
 
-        const insertSql = `
-            INSERT INTO applications
-            (job_id, user_id, applicant_name, email, phone, cover_letter, resume_filename)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+        const resume_filename = req.file.filename;
+
+        const checkSql = `
+            SELECT id FROM applications
+            WHERE user_id = ? AND job_id = ?
         `;
 
-        db.query(
-            insertSql,
-            [job_id, user_id, applicant_name, email, phone, cover_letter, resume_filename],
-            (err, result) => {
-                if (err) {
-                    return res.status(500).json({ message: 'Error submitting application' });
-                }
+        db.query(checkSql, [user_id, job_id], (err, results) => {
+            if (err) {
+                fs.unlink(req.file.path, () => {});
 
-                res.status(201).json({
-                    message: 'Application submitted successfully',
-                    applicationId: result.insertId,
-                    resume: resume_filename
+                return res.status(500).json({
+                    message: 'Error checking application'
                 });
             }
-        );
-    });
-});
+
+            if (results.length > 0) {
+                fs.unlink(req.file.path, () => {});
+
+                return res.status(409).json({
+                    message: 'You have already applied for this job.'
+                });
+            }
+
+            const insertSql = `
+                INSERT INTO applications
+                (job_id, user_id, applicant_name, email, phone,
+                cover_letter, resume_filename)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            `;
+
+            db.query(
+                insertSql,
+                [
+                    job_id,
+                    user_id,
+                    applicant_name,
+                    email,
+                    phone,
+                    cover_letter,
+                    resume_filename
+                ],
+                (err, result) => {
+                    if (err) {
+                        fs.unlink(req.file.path, () => {});
+
+                        console.error('Application insert error:', err);
+
+                        return res.status(500).json({
+                            message: 'Error submitting application'
+                        });
+                    }
+
+                    res.status(201).json({
+                        message: 'Application submitted successfully',
+                        applicationId: result.insertId,
+                        resume: resume_filename
+                    });
+                }
+            );
+        });
+    }
+);
 
 // Get Applications for Logged-in User
 app.get('/api/applications', authenticateToken, (req, res) => {
     const user_id = req.user.id;
 
     const sql = `
-        SELECT 
+        SELECT
             applications.*,
             jobs.title AS job_title,
             jobs.company AS company_name,
@@ -244,7 +573,11 @@ app.get('/api/applications', authenticateToken, (req, res) => {
 
     db.query(sql, [user_id], (err, results) => {
         if (err) {
-            return res.status(500).json({ message: 'Error fetching applications' });
+            console.error('Fetch applications error:', err);
+
+            return res.status(500).json({
+                message: 'Error fetching applications'
+            });
         }
 
         res.json(results);
@@ -256,39 +589,56 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
     const applicationId = req.params.id;
     const user_id = req.user.id;
 
-    const selectSql = 'SELECT resume_filename FROM applications WHERE id = ? AND user_id = ?';
+    const selectSql = `
+        SELECT resume_filename
+        FROM applications
+        WHERE id = ? AND user_id = ?
+    `;
 
     db.query(selectSql, [applicationId, user_id], (err, results) => {
         if (err) {
-            return res.status(500).json({ message: 'Error finding application' });
+            return res.status(500).json({
+                message: 'Error finding application'
+            });
         }
 
         if (results.length === 0) {
-            return res.status(404).json({ message: 'Application not found' });
+            return res.status(404).json({
+                message: 'Application not found'
+            });
         }
 
         const resumeFilename = results[0].resume_filename;
 
-        const deleteSql = 'DELETE FROM applications WHERE id = ? AND user_id = ?';
+        const deleteSql = `
+            DELETE FROM applications
+            WHERE id = ? AND user_id = ?
+        `;
 
         db.query(deleteSql, [applicationId, user_id], (err, result) => {
             if (err) {
-                return res.status(500).json({ message: 'Error deleting application' });
+                return res.status(500).json({
+                    message: 'Error deleting application'
+                });
             }
 
             if (resumeFilename) {
-                const resumePath = path.join(__dirname, 'uploads', resumeFilename);
+                const resumePath = path.join(
+                    __dirname,
+                    'uploads',
+                    resumeFilename
+                );
 
                 fs.unlink(resumePath, (fileErr) => {
-                    if (fileErr) {
+                    if (fileErr && fileErr.code !== 'ENOENT') {
                         console.error('Resume deletion error:', fileErr);
-                    } else {
-                        console.log('Resume file deleted successfully:', resumeFilename);
                     }
                 });
             }
 
-            res.json({ message: 'Application deleted successfully' });
+            res.json({
+                message: 'Application deleted successfully'
+            });
         });
     });
 });
@@ -297,14 +647,20 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
 app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
-            return res.status(400).json({ message: 'Resume size must not exceed 5MB' });
+            return res.status(400).json({
+                message: 'Resume size must not exceed 5MB'
+            });
         }
 
-        return res.status(400).json({ message: err.message });
+        return res.status(400).json({
+            message: err.message
+        });
     }
 
     if (err) {
-        return res.status(400).json({ message: err.message });
+        return res.status(400).json({
+            message: err.message
+        });
     }
 
     next();
