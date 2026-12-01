@@ -12,7 +12,7 @@ function AdminRegister() {
     const handleRegister = async (e) => {
         e.preventDefault();
 
-        const response = await fetch('http://localhost:5000/api/admin-register', {
+        const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/admin-register', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

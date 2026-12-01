@@ -1,17 +1,53 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import jobs from '../data/jobs.js';
 import './JobDetails.css';
+
+const API_URL = 'https://gradious-careers-portal-production-034fe885.up.railway.app';
 
 function JobDetailsPage() {
     const { id } = useParams();
 
-    const job = jobs.find((item) => item.id === Number(id));
+    const [job, setJob] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-    if (!job) {
+    useEffect(() => {
+        const fetchJob = async () => {
+            try {
+                const response = await fetch(`${API_URL}/api/jobs/${id}`);
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Unable to fetch job details');
+                }
+
+                setJob(data);
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchJob();
+    }, [id]);
+
+    if (loading) {
         return (
             <div className="job-not-found">
-                <h2>Job Not Found</h2>
+                <Navbar />
+                <h2>Loading job details...</h2>
+            </div>
+        );
+    }
+
+    if (error || !job) {
+        return (
+            <div className="job-not-found">
+                <Navbar />
+                <h2>{error || 'Job Not Found'}</h2>
                 <Link to="/jobs">Back to Jobs</Link>
             </div>
         );
@@ -25,7 +61,7 @@ function JobDetailsPage() {
 
                 <div className="job-details-header">
                     <div className="job-company-logo">
-                        {job.company.charAt(0)}
+                        {job.company?.charAt(0) || 'G'}
                     </div>
 
                     <h1>{job.title}</h1>
@@ -33,7 +69,7 @@ function JobDetailsPage() {
 
                     <div className="job-meta">
                         <span>📍 {job.location}</span>
-                        <span>💼 {job.type}</span>
+                        <span>💼 {job.job_type}</span>
                         <span>Experience: {job.experience}</span>
                         <span>Salary: {job.salary}</span>
                     </div>
@@ -48,33 +84,6 @@ function JobDetailsPage() {
                     <section className="job-info-section">
                         <h2>Job Description</h2>
                         <p>{job.description}</p>
-                    </section>
-
-                    <section className="job-info-section">
-                        <h2>Required Skills</h2>
-                        <div className="skills-list">
-                            {job.skills.map((skill, index) => (
-                                <span key={index}>{skill}</span>
-                            ))}
-                        </div>
-                    </section>
-
-                    <section className="job-info-section">
-                        <h2>Key Responsibilities</h2>
-                        <ul>
-                            {job.responsibilities.map((item, index) => (
-                                <li key={index}>{item}</li>
-                            ))}
-                        </ul>
-                    </section>
-
-                    <section className="job-info-section">
-                        <h2>Qualifications</h2>
-                        <ul>
-                            {job.qualifications.map((item, index) => (
-                                <li key={index}>{item}</li>
-                            ))}
-                        </ul>
                     </section>
 
                     <Link to="/jobs" className="back-jobs-link">

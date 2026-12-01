@@ -49,13 +49,13 @@ function Register() {
         setMessage('');
 
         try {
-            const response = await fetch('https://interview-management-system-production-f88c36ce.up.railway.app/api/register', {
+            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/register', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    fullName,
+                    full_name: fullName,
                     email,
                     password
                 })

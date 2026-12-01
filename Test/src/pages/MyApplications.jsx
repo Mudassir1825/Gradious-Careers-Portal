@@ -17,7 +17,7 @@ function MyApplications() {
         }
 
         try {
-            const response = await fetch('https://interview-management-system-production-f88c36ce.up.railway.app/api/applications', {
+            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/applications', {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
@@ -49,7 +49,7 @@ function MyApplications() {
         }
 
         try {
-            const response = await fetch(`https://interview-management-system-production-f88c36ce.up.railway.app/api/applications/${id}`, {
+            const response = await fetch(`https://gradious-careers-portal-production-034fe885.up.railway.app/api/applications/${id}`, {
                 method: 'DELETE',
                 headers: {
                     Authorization: `Bearer ${token}`

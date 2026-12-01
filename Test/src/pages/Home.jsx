@@ -6,7 +6,7 @@ function Home() {
     const [backendMessage, setBackendMessage] = useState('');
 
     useEffect(() => {
-        fetch('https://interview-management-system-production-f88c36ce.up.railway.app/api/test')
+        fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/test')
             .then((response) => {
                 if (!response.ok) {
                     throw new Error('Failed to connect to backend');

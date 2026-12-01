@@ -20,20 +20,27 @@ const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || 'gradious_secret_key';
 const ADMIN_REGISTRATION_KEY = process.env.ADMIN_REGISTRATION_KEY;
 
+const uploadsDirectory = path.join(__dirname, 'uploads');
+
+// Ensure uploads folder exists
+if (!fs.existsSync(uploadsDirectory)) {
+    fs.mkdirSync(uploadsDirectory, { recursive: true });
+}
+
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Serve uploaded resumes
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(uploadsDirectory));
 
 // Multer Storage Configuration
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, path.join(__dirname, 'uploads'));
+        cb(null, uploadsDirectory);
     },
     filename: (req, file, cb) => {
-        cb(null, Date.now() + path.extname(file.originalname));
+        cb(null, `${Date.now()}-${Math.round(Math.random() * 1E9)}${path.extname(file.originalname).toLowerCase()}`);
     }
 });
 
@@ -42,7 +49,16 @@ const fileFilter = (req, file, cb) => {
     const allowedExtensions = ['.pdf', '.doc', '.docx'];
     const extension = path.extname(file.originalname).toLowerCase();
 
-    if (allowedExtensions.includes(extension)) {
+    const allowedMimeTypes = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+
+    if (
+        allowedExtensions.includes(extension) &&
+        allowedMimeTypes.includes(file.mimetype)
+    ) {
         cb(null, true);
     } else {
         cb(new Error('Only PDF, DOC and DOCX files are allowed.'));
@@ -50,8 +66,8 @@ const fileFilter = (req, file, cb) => {
 };
 
 const upload = multer({
-    storage: storage,
-    fileFilter: fileFilter,
+    storage,
+    fileFilter,
     limits: {
         fileSize: 5 * 1024 * 1024
     }
@@ -105,8 +121,10 @@ app.get('/api/test', (req, res) => {
 
 // Database Test
 app.get('/api/db-test', (req, res) => {
-    db.query('SELECT 1', (err, result) => {
+    db.query('SELECT 1', (err) => {
         if (err) {
+            console.error('Database test error:', err);
+
             return res.status(500).json({
                 message: 'Database connection failed'
             });
@@ -118,7 +136,7 @@ app.get('/api/db-test', (req, res) => {
     });
 });
 
-// Get Jobs
+// Get All Jobs
 app.get('/api/jobs', (req, res) => {
     db.query('SELECT * FROM jobs ORDER BY id DESC', (err, results) => {
         if (err) {
@@ -130,6 +148,35 @@ app.get('/api/jobs', (req, res) => {
         }
 
         res.json(results);
+    });
+});
+
+// Get Single Job by ID
+app.get('/api/jobs/:id', (req, res) => {
+    const jobId = req.params.id;
+
+    if (!/^\d+$/.test(jobId)) {
+        return res.status(400).json({
+            message: 'Invalid job ID'
+        });
+    }
+
+    db.query('SELECT * FROM jobs WHERE id = ?', [jobId], (err, results) => {
+        if (err) {
+            console.error('Fetch single job error:', err);
+
+            return res.status(500).json({
+                message: 'Error fetching job details'
+            });
+        }
+
+        if (results.length === 0) {
+            return res.status(404).json({
+                message: 'Job not found'
+            });
+        }
+
+        res.json(results[0]);
     });
 });
 
@@ -244,9 +291,12 @@ app.delete('/api/jobs/:id', authenticateToken, authenticateAdmin, (req, res) => 
         if (err) {
             console.error('Delete job error:', err);
 
-            if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+            if (
+                err.code === 'ER_ROW_IS_REFERENCED_2' ||
+                err.code === 'ER_ROW_IS_REFERENCED'
+            ) {
                 return res.status(409).json({
-                    message: 'This job has applications. Delete or handle those applications first.'
+                    message: 'This job has applications. Handle those applications before deleting this job.'
                 });
             }
 
@@ -502,6 +552,8 @@ app.post(
             if (err) {
                 fs.unlink(req.file.path, () => {});
 
+                console.error('Application check error:', err);
+
                 return res.status(500).json({
                     message: 'Error checking application'
                 });
@@ -530,7 +582,7 @@ app.post(
                     applicant_name,
                     email,
                     phone,
-                    cover_letter,
+                    cover_letter || '',
                     resume_filename
                 ],
                 (err, result) => {
@@ -597,6 +649,8 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
 
     db.query(selectSql, [applicationId, user_id], (err, results) => {
         if (err) {
+            console.error('Find application error:', err);
+
             return res.status(500).json({
                 message: 'Error finding application'
             });
@@ -617,6 +671,8 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
 
         db.query(deleteSql, [applicationId, user_id], (err, result) => {
             if (err) {
+                console.error('Delete application error:', err);
+
                 return res.status(500).json({
                     message: 'Error deleting application'
                 });
@@ -624,8 +680,7 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
 
             if (resumeFilename) {
                 const resumePath = path.join(
-                    __dirname,
-                    'uploads',
+                    uploadsDirectory,
                     resumeFilename
                 );
 
@@ -643,7 +698,7 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
     });
 });
 
-// Multer Error Handler
+// Multer and General Error Handler
 app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {
         if (err.code === 'LIMIT_FILE_SIZE') {
@@ -658,8 +713,10 @@ app.use((err, req, res, next) => {
     }
 
     if (err) {
+        console.error('Server error:', err);
+
         return res.status(400).json({
-            message: err.message
+            message: err.message || 'Request error'
         });
     }
 
@@ -667,8 +724,8 @@ app.use((err, req, res, next) => {
 });
 
 // Start Server
-console.log("Database host:", process.env.DB_HOST);
-console.log("Database port:", process.env.DB_PORT);
+console.log('Database host:', process.env.DB_HOST);
+console.log('Database port:', process.env.DB_PORT);
 
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);

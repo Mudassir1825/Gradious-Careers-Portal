@@ -33,7 +33,7 @@ function AdminJobs() {
 
     const fetchJobs = async () => {
         try {
-            const response = await fetch('http://localhost:5000/api/jobs');
+            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs');
             const data = await response.json();
 
             if (!response.ok) {
@@ -60,7 +60,7 @@ function AdminJobs() {
         setMessage('');
 
         try {
-            const response = await fetch('http://localhost:5000/api/jobs', {
+            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -119,7 +119,7 @@ function AdminJobs() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/jobs/${editingJob}`,
+                `https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs/${editingJob}`,
                 {
                     method: 'PUT',
                     headers: {
@@ -154,7 +154,7 @@ function AdminJobs() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/jobs/${jobId}`,
+                `https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs/${jobId}`,
                 {
                     method: 'DELETE',
                     headers: {
