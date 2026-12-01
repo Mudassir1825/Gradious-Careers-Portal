@@ -152,7 +152,7 @@ app.get('/api/jobs', (req, res) => {
 });
 
 // Get Single Job by ID
-app.get('/api/jobs/:id', (req, res) => {
+app.get('/api/jobs/:id',   (req, res) => {
     const jobId = req.params.id;
 
     if (!/^\d+$/.test(jobId)) {
