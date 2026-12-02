@@ -152,7 +152,7 @@ app.get('/api/jobs', (req, res) => {
 });
 
 // Get Single Job by ID
-app.get('/api/jobs/:id',   (req, res) => {
+app.get('/api/jobs/:id', (req, res) => {
     const jobId = req.params.id;
 
     if (!/^\d+$/.test(jobId)) {
@@ -635,6 +635,37 @@ app.get('/api/applications', authenticateToken, (req, res) => {
         res.json(results);
     });
 });
+
+// Admin - Get All Applications
+app.get(
+    '/api/admin/applications',
+    authenticateToken,
+    authenticateAdmin,
+    (req, res) => {
+        const sql = `
+            SELECT
+                applications.*,
+                jobs.title AS job_title,
+                jobs.company AS company_name,
+                jobs.location AS job_location
+            FROM applications
+            JOIN jobs ON applications.job_id = jobs.id
+            ORDER BY applications.applied_at DESC
+        `;
+
+        db.query(sql, (err, results) => {
+            if (err) {
+                console.error('Admin fetch applications error:', err);
+
+                return res.status(500).json({
+                    message: 'Error fetching applications'
+                });
+            }
+
+            res.json(results);
+        });
+    }
+);
 
 // Delete Application and Resume File
 app.delete('/api/applications/:id', authenticateToken, (req, res) => {
