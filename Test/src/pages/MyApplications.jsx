@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import './MyApplications.css';
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function MyApplications() {
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -17,7 +19,7 @@ function MyApplications() {
         }
 
         try {
-            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/applications', {
+            const response = await fetch(`${API_URL}/api/applications`, {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
@@ -49,7 +51,7 @@ function MyApplications() {
         }
 
         try {
-            const response = await fetch(`https://gradious-careers-portal-production-034fe885.up.railway.app/api/applications/${id}`, {
+            const response = await fetch(`${API_URL}/api/applications/${id}`, {
                 method: 'DELETE',
                 headers: {
                     Authorization: `Bearer ${token}`
@@ -191,7 +193,7 @@ function MyApplications() {
                                     </div>
                                 )}
 
-                                {application.resume_filename && (
+                                {(application.resume_url || application.resume_filename) && (
                                     <div className="application-resume">
                                         <div className="resume-icon">
                                             <svg
@@ -217,13 +219,27 @@ function MyApplications() {
                                                 Resume Attachment
                                             </span>
                                             <p className="resume-filename">
-                                                {application.resume_filename}
+                                                {application.resume_filename || 'Resume uploaded'}
                                             </p>
                                         </div>
 
-                                        <span className="resume-file-badge">
-                                            {application.resume_filename.split('.').pop().toUpperCase()}
-                                        </span>
+                                        {application.resume_filename && (
+                                            <span className="resume-file-badge">
+                                                {application.resume_filename.split('.').pop().toUpperCase()}
+                                            </span>
+                                        )}
+
+                                        <a
+                                            href={
+                                                application.resume_url ||
+                                                `${API_URL}/uploads/${encodeURIComponent(application.resume_filename)}`
+                                            }
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="resume-link"
+                                        >
+                                            View Resume
+                                        </a>
                                     </div>
                                 )}
 

@@ -1,8 +1,16 @@
+/* =========================================
+   GENERAL CANDIDATE JOBS PAGE
+========================================= */
+
 .jobs-page {
     min-height: 100vh;
     background: #f8fafc;
     font-family: Arial, sans-serif;
 }
+
+/* =========================================
+   JOBS HEADER
+========================================= */
 
 .jobs-header {
     padding: 65px 20px;
@@ -21,6 +29,10 @@
     font-size: 16px;
 }
 
+/* =========================================
+   JOB SEARCH
+========================================= */
+
 .jobs-search {
     max-width: 750px;
     margin: 30px auto 0;
@@ -36,11 +48,17 @@
     border-radius: 8px;
     outline: none;
     font-size: 14px;
+    background: white;
 }
 
 .jobs-search input:focus {
     border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
+
+/* =========================================
+   AVAILABLE JOBS SECTION
+========================================= */
 
 .jobs-list-section {
     padding: 50px 8%;
@@ -62,6 +80,10 @@
     color: #64748b;
 }
 
+/* =========================================
+   JOB CARDS GRID
+========================================= */
+
 .jobs-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -80,6 +102,10 @@
     transform: translateY(-5px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
+
+/* =========================================
+   JOB CARD DETAILS
+========================================= */
 
 .job-card-header {
     display: flex;
@@ -129,6 +155,10 @@
     margin-bottom: 25px;
 }
 
+/* =========================================
+   APPLY / VIEW DETAILS BUTTON
+========================================= */
+
 .apply-btn {
     display: block;
     text-align: center;
@@ -145,12 +175,9 @@
     background: #1d4ed8;
 }
 
-.no-jobs {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 50px;
-    color: #64748b;
-}
+/* =========================================
+   JOB TITLE LINK
+========================================= */
 
 .job-title-link {
     text-decoration: none;
@@ -162,8 +189,152 @@
     color: #2563eb;
 }
 
-@media (max-width: 900px) {
+/* =========================================
+   NO JOBS MESSAGE
+========================================= */
+
+.no-jobs {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 50px;
+    color: #64748b;
+}
+
+.loading-message,
+.error-message {
+    text-align: center;
+    padding: 30px;
+    color: #64748b;
+}
+
+.error-message {
+    color: #dc2626;
+}
+
+/* =========================================
+   ADMIN CAREERS PAGE
+   Uses AdminDashboard layout
+========================================= */
+
+.admin-careers-content {
+    padding: 30px 35px;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Admin Careers Header */
+
+.admin-careers-content .jobs-header {
+    background: white;
+    padding: 35px;
+    border-radius: 16px;
+    margin-bottom: 30px;
+    text-align: left;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.04);
+}
+
+.admin-careers-content .jobs-header h1 {
+    color: #1e293b;
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.admin-careers-content .jobs-header p {
+    color: #64748b;
+    margin-bottom: 25px;
+    font-size: 15px;
+}
+
+/* Admin Search */
+
+.admin-careers-content .jobs-search {
+    display: flex;
+    gap: 15px;
+    max-width: 900px;
+    margin: 0;
+}
+
+.admin-careers-content .jobs-search input {
+    background: #fff;
+    border: 1px solid #dbe3ef;
+    border-radius: 9px;
+    padding: 15px;
+}
+
+/* Admin Available Jobs */
+
+.admin-careers-content .jobs-list-section {
+    padding: 10px 0 35px;
+}
+
+.admin-careers-content .jobs-list-heading {
+    margin-bottom: 25px;
+}
+
+.admin-careers-content .jobs-list-heading h2 {
+    font-size: 23px;
+    color: #1e293b;
+}
+
+.admin-careers-content .jobs-list-heading p {
+    color: #64748b;
+}
+
+/* Admin Job Cards */
+
+.admin-careers-content .jobs-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 22px;
+}
+
+.admin-careers-content .job-card {
+    background: white;
+    border: 1px solid #e8edf5;
+    border-radius: 14px;
+    padding: 25px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.03);
+}
+
+.admin-careers-content .job-card:hover {
+    border-color: #c7d7ff;
+    box-shadow: 0 8px 25px rgba(37, 99, 235, 0.08);
+}
+
+.admin-careers-content .apply-btn {
+    background: #2563eb;
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 13px;
+}
+
+.admin-careers-content .apply-btn:hover {
+    background: #1d4ed8;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1100px) {
     .jobs-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-careers-content {
+        padding: 20px 15px;
+    }
+
+    .admin-careers-content .jobs-header {
+        padding: 25px 20px;
+    }
+
+    .admin-careers-content .jobs-search {
+        flex-direction: column;
+    }
+
+    .admin-careers-content .jobs-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
@@ -184,5 +355,9 @@
     .jobs-list-heading {
         gap: 15px;
         flex-wrap: wrap;
+    }
+
+    .admin-careers-content .jobs-grid {
+        grid-template-columns: 1fr;
     }
 }

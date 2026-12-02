@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function AdminJobs() {
     const navigate = useNavigate();
 
@@ -33,7 +35,7 @@ function AdminJobs() {
 
     const fetchJobs = async () => {
         try {
-            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs');
+            const response = await fetch(`${API_URL}/api/jobs`);
             const data = await response.json();
 
             if (!response.ok) {
@@ -55,12 +57,26 @@ function AdminJobs() {
         });
     };
 
+    const resetForm = () => {
+        setFormData({
+            title: '',
+            company: '',
+            location: '',
+            job_type: 'Full Time',
+            experience: '',
+            salary: '',
+            description: ''
+        });
+
+        setEditingJob(null);
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage('');
 
         try {
-            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs', {
+            const response = await fetch(`${API_URL}/api/jobs`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -76,17 +92,7 @@ function AdminJobs() {
             }
 
             setMessage('Job added successfully!');
-
-            setFormData({
-                title: '',
-                company: '',
-                location: '',
-                job_type: 'Full Time',
-                experience: '',
-                salary: '',
-                description: ''
-            });
-
+            resetForm();
             fetchJobs();
 
         } catch (error) {
@@ -119,7 +125,7 @@ function AdminJobs() {
 
         try {
             const response = await fetch(
-                `https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs/${editingJob}`,
+                `${API_URL}/api/jobs/${editingJob}`,
                 {
                     method: 'PUT',
                     headers: {
@@ -137,7 +143,7 @@ function AdminJobs() {
             }
 
             setMessage('Job updated successfully!');
-            cancelEdit();
+            resetForm();
             fetchJobs();
 
         } catch (error) {
@@ -154,7 +160,7 @@ function AdminJobs() {
 
         try {
             const response = await fetch(
-                `https://gradious-careers-portal-production-034fe885.up.railway.app/api/jobs/${jobId}`,
+                `${API_URL}/api/jobs/${jobId}`,
                 {
                     method: 'DELETE',
                     headers: {
@@ -177,20 +183,6 @@ function AdminJobs() {
         }
     };
 
-    const cancelEdit = () => {
-        setEditingJob(null);
-
-        setFormData({
-            title: '',
-            company: '',
-            location: '',
-            job_type: 'Full Time',
-            experience: '',
-            salary: '',
-            description: ''
-        });
-    };
-
     const handleLogout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
@@ -198,7 +190,11 @@ function AdminJobs() {
     };
 
     if (loading) {
-        return <h2 style={{ textAlign: 'center', marginTop: '50px' }}>Loading jobs...</h2>;
+        return (
+            <h2 style={{ textAlign: 'center', marginTop: '50px' }}>
+                Loading jobs...
+            </h2>
+        );
     }
 
     return (
@@ -222,17 +218,24 @@ function AdminJobs() {
                     <h1 style={{ color: '#2563eb', margin: 0 }}>
                         Gradious Careers
                     </h1>
+
                     <h2 style={{ color: '#334155' }}>
                         Manage Jobs
                     </h2>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px' }}>
-                    <button onClick={() => navigate('/admin-dashboard')} style={buttonStyle}>
+                    <button
+                        onClick={() => navigate('/admin')}
+                        style={buttonStyle}
+                    >
                         Dashboard
                     </button>
 
-                    <button onClick={handleLogout} style={logoutStyle}>
+                    <button
+                        onClick={handleLogout}
+                        style={logoutStyle}
+                    >
                         Logout
                     </button>
                 </div>
@@ -329,7 +332,7 @@ function AdminJobs() {
                         {editingJob && (
                             <button
                                 type="button"
-                                onClick={cancelEdit}
+                                onClick={resetForm}
                                 style={cancelStyle}
                             >
                                 Cancel
@@ -340,14 +343,22 @@ function AdminJobs() {
                 </form>
 
                 {message && (
-                    <p style={{ marginTop: '15px', color: '#2563eb' }}>
+                    <p style={{
+                        marginTop: '15px',
+                        color: message.toLowerCase().includes('success')
+                            ? 'green'
+                            : 'red'
+                    }}>
                         {message}
                     </p>
                 )}
             </div>
 
             {/* Jobs List */}
-            <div style={{ ...cardStyle, marginTop: '30px' }}>
+            <div style={{
+                ...cardStyle,
+                marginTop: '30px'
+            }}>
                 <h2>Posted Jobs ({jobs.length})</h2>
 
                 {jobs.length === 0 ? (
@@ -375,8 +386,16 @@ function AdminJobs() {
                                 <p><strong>Company:</strong> {job.company}</p>
                                 <p><strong>Location:</strong> {job.location}</p>
                                 <p><strong>Type:</strong> {job.job_type}</p>
-                                <p><strong>Experience:</strong> {job.experience || 'Not specified'}</p>
-                                <p><strong>Salary:</strong> {job.salary || 'Not specified'}</p>
+
+                                <p>
+                                    <strong>Experience:</strong>{' '}
+                                    {job.experience || 'Not specified'}
+                                </p>
+
+                                <p>
+                                    <strong>Salary:</strong>{' '}
+                                    {job.salary || 'Not specified'}
+                                </p>
 
                                 <div style={{
                                     display: 'flex',

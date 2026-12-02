@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import './AdminDashboard.css';
 
 function AdminDashboard() {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
 
     useEffect(() => {
-        const storedUser = JSON.parse(localStorage.getItem('user'));
+        let storedUser = null;
+
+        try {
+            storedUser = JSON.parse(localStorage.getItem('user'));
+        } catch {
+            storedUser = null;
+        }
+
         const token = localStorage.getItem('token');
 
         if (!token || !storedUser || storedUser.role !== 'admin') {
-            navigate('/login');
+            navigate('/login', { replace: true });
             return;
         }
 
@@ -28,149 +36,206 @@ function AdminDashboard() {
     }
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: '#f4f7fb',
-            padding: '30px',
-            fontFamily: 'Arial, sans-serif'
-        }}>
+        <div className="admin-layout">
 
-            {/* Header */}
-            <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '15px',
-                marginBottom: '35px'
-            }}>
-                <div>
-                    <h1 style={{ margin: 0, color: '#2563eb' }}>
-                        Gradious Careers
-                    </h1>
-                    <p style={{ color: '#64748b' }}>
-                        Admin Dashboard
-                    </p>
+            {/* Sidebar */}
+            <aside className="admin-sidebar">
+
+                <div className="sidebar-brand">
+                    <div className="brand-icon">G</div>
+                    <div>
+                        <h2>Gradious</h2>
+                        <span>Careers Portal</span>
+                    </div>
                 </div>
 
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '15px'
-                }}>
-                    <span style={{ color: '#334155' }}>
-                        Welcome, {user.full_name}
-                    </span>
+                <div className="sidebar-section">
+                    <p className="sidebar-label">MAIN MENU</p>
+
+                    <Link to="/admin" className="sidebar-link active">
+                        <span>▦</span> Dashboard
+                    </Link>
+
+                    <Link to="/admin/jobs" className="sidebar-link">
+                        <span>💼</span> Manage Jobs
+                    </Link>
+
+                    <Link to="/admin/applications" className="sidebar-link">
+                        <span>📄</span> Applications
+                    </Link>
+
+                    <Link to="/jobs" className="sidebar-link">
+                        <span>🌐</span> Careers Page
+                    </Link>
+                </div>
+
+                <div className="sidebar-bottom">
+                    <div className="sidebar-admin">
+                        <div className="admin-avatar">
+                            {user.full_name?.charAt(0).toUpperCase()}
+                        </div>
+
+                        <div className="sidebar-admin-info">
+                            <strong>{user.full_name}</strong>
+                            <span>Administrator</span>
+                        </div>
+                    </div>
 
                     <button
+                        className="sidebar-logout"
                         onClick={handleLogout}
-                        style={{
-                            background: '#ef4444',
-                            color: 'white',
-                            border: 'none',
-                            padding: '12px 20px',
-                            borderRadius: '8px',
-                            cursor: 'pointer'
-                        }}
                     >
-                        Logout
+                        ↪ Logout
                     </button>
                 </div>
-            </div>
 
-            {/* Dashboard Cards */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '20px',
-                marginBottom: '35px'
-            }}>
+            </aside>
 
-                <div style={cardStyle}>
-                    <h3>Total Jobs</h3>
-                    <h1>Manage Jobs</h1>
-                    <p>View and create job postings</p>
-                </div>
+            {/* Main Content */}
+            <main className="admin-main">
 
-                <div style={cardStyle}>
-                    <h3>Applications</h3>
-                    <h1>Manage Applicants</h1>
-                    <p>Review candidate applications</p>
-                </div>
+                {/* Top Header */}
+                <header className="admin-topbar">
+                    <div>
+                        <h2>Dashboard</h2>
+                        <p>Manage your recruitment activities</p>
+                    </div>
 
-                <div style={cardStyle}>
-                    <h3>Admin Account</h3>
-                    <h1>Active</h1>
-                    <p>{user.email}</p>
-                </div>
+                    <div className="topbar-profile">
+                        <div className="profile-avatar">
+                            {user.full_name?.charAt(0).toUpperCase()}
+                        </div>
 
-            </div>
+                        <div>
+                            <strong>{user.full_name}</strong>
+                            <span>Administrator</span>
+                        </div>
+                    </div>
+                </header>
 
-            {/* Actions */}
-            <div style={{
-                background: 'white',
-                padding: '30px',
-                borderRadius: '15px',
-                boxShadow: '0 4px 15px rgba(0,0,0,0.05)'
-            }}>
-                <h2 style={{ color: '#1e293b' }}>
-                    Admin Controls
-                </h2>
+                {/* Welcome Section */}
+                <section className="admin-welcome">
+                    <div>
+                        <p className="welcome-tag">ADMINISTRATION</p>
+                        <h1>Welcome back, {user.full_name}!</h1>
+                        <p>
+                            Manage job postings and review candidate
+                            applications from your dashboard.
+                        </p>
+                    </div>
 
-                <div style={{
-                    display: 'flex',
-                    gap: '15px',
-                    flexWrap: 'wrap',
-                    marginTop: '25px'
-                }}>
+                    <div className="welcome-icon">👋</div>
+                </section>
 
-                    <button
-                        onClick={() => navigate('/admin/jobs')}
-                        style={buttonStyle}
-                    >
-                        Manage Jobs
-                    </button>
+                {/* Management Cards */}
+                <section className="admin-section">
 
-                    <button
-                        onClick={() => navigate('/admin/applications')}
-                        style={buttonStyle}
-                    >
-                        View Applications
-                    </button>
+                    <div className="section-heading">
+                        <h2>Management Overview</h2>
+                        <p>Access your portal management sections</p>
+                    </div>
 
-                    <button
-                        onClick={() => navigate('/jobs')}
-                        style={{
-                            ...buttonStyle,
-                            background: '#64748b'
-                        }}
-                    >
-                        View Careers Page
-                    </button>
+                    <div className="admin-card-grid">
 
-                </div>
-            </div>
+                        <div className="management-card">
+                            <div className="management-icon jobs-icon">
+                                💼
+                            </div>
+
+                            <h3>Job Management</h3>
+
+                            <p>
+                                Create, update and manage job
+                                opportunities.
+                            </p>
+
+                            <button
+                                onClick={() => navigate('/admin/jobs')}
+                            >
+                                Manage Jobs →
+                            </button>
+                        </div>
+
+                        <div className="management-card">
+                            <div className="management-icon applications-icon">
+                                📄
+                            </div>
+
+                            <h3>Applications</h3>
+
+                            <p>
+                                Review candidate applications and
+                                applicant details.
+                            </p>
+
+                            <button
+                                onClick={() => navigate('/admin/applications')}
+                            >
+                                View Applications →
+                            </button>
+                        </div>
+
+                        <div className="management-card">
+                            <div className="management-icon careers-icon">
+                                🌐
+                            </div>
+
+                            <h3>Careers Website</h3>
+
+                            <p>
+                                Visit the public careers portal
+                                and explore available jobs.
+                            </p>
+
+                            <button
+                                onClick={() => navigate('/jobs')}
+                            >
+                                Visit Website →
+                            </button>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                {/* Quick Actions */}
+                <section className="quick-actions">
+
+                    <div className="section-heading">
+                        <h2>Quick Actions</h2>
+                        <p>Frequently used administration options</p>
+                    </div>
+
+                    <div className="quick-action-list">
+
+                        <button onClick={() => navigate('/admin/jobs')}>
+                            <span>＋</span>
+                            Create or Manage Jobs
+                        </button>
+
+                        <button onClick={() => navigate('/admin/applications')}>
+                            <span>↗</span>
+                            Review Applications
+                        </button>
+
+                        <button onClick={() => navigate('/jobs')}>
+                            <span>◎</span>
+                            View Careers Portal
+                        </button>
+
+                    </div>
+
+                </section>
+
+                {/* Footer */}
+                <footer className="admin-footer">
+                    © 2026 Gradious Careers Portal. All rights reserved.
+                </footer>
+
+            </main>
 
         </div>
     );
 }
-
-const cardStyle = {
-    background: 'white',
-    padding: '25px',
-    borderRadius: '15px',
-    boxShadow: '0 4px 15px rgba(0,0,0,0.05)',
-    color: '#334155'
-};
-
-const buttonStyle = {
-    background: '#2563eb',
-    color: 'white',
-    border: 'none',
-    padding: '15px 25px',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    fontSize: '16px'
-};
 
 export default AdminDashboard;

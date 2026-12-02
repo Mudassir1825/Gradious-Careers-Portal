@@ -38,11 +38,11 @@ function Login() {
         setMessage('');
 
         try {
-            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+             },
                 body: JSON.stringify({
                     email,
                     password
@@ -73,7 +73,7 @@ function Login() {
             // Redirect based on actual database role
             setTimeout(() => {
                 if (data.user.role === 'admin') {
-                    navigate('/admin-dashboard');
+                    navigate('/admin');
                 } else {
                     navigate('/');
                 }

@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import jobs from '../data/jobs';
 import './Application.css';
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 function ApplicationPage() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const job = jobs.find((item) => item.id === Number(id));
+    const location = useLocation();
+
+    const [job, setJob] = useState(null);
+    const [jobLoading, setJobLoading] = useState(true);
 
     const [formData, setFormData] = useState({
         fullName: '',
@@ -22,21 +26,37 @@ function ApplicationPage() {
     const [checkingApplication, setCheckingApplication] = useState(true);
     const [alreadyApplied, setAlreadyApplied] = useState(false);
 
+    // CHECK LOGIN AND FETCH APPLICATION STATUS
     useEffect(() => {
         const checkApplication = async () => {
             const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
 
-            if (!token) {
-                setCheckingApplication(false);
+            if (!token || !user) {
+                navigate('/login', {
+                    replace: true,
+                    state: { from: location.pathname }
+                });
                 return;
             }
 
             try {
-                const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/applications', {
+                const response = await fetch(`${API_URL}/api/applications`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
                 });
+
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+
+                    navigate('/login', {
+                        replace: true,
+                        state: { from: location.pathname }
+                    });
+                    return;
+                }
 
                 const data = await response.json();
 
@@ -59,6 +79,29 @@ function ApplicationPage() {
         };
 
         checkApplication();
+    }, [id, navigate, location.pathname]);
+
+    // FETCH ACTUAL JOB DETAILS FROM DATABASE
+    useEffect(() => {
+        const fetchJob = async () => {
+            try {
+                const response = await fetch(`${API_URL}/api/jobs/${id}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Unable to fetch job details.');
+                }
+
+                setJob(data);
+            } catch (error) {
+                console.error('Job fetching error:', error);
+                setJob(null);
+            } finally {
+                setJobLoading(false);
+            }
+        };
+
+        fetchJob();
     }, [id]);
 
     const handleChange = (e) => {
@@ -72,11 +115,13 @@ function ApplicationPage() {
         e.preventDefault();
 
         const token = localStorage.getItem('token');
-        const user = JSON.parse(localStorage.getItem('user'));
+        const user = localStorage.getItem('user');
 
         if (!token || !user) {
-            alert('Please login before applying for a job.');
-            navigate('/login');
+            navigate('/login', {
+                replace: true,
+                state: { from: location.pathname }
+            });
             return;
         }
 
@@ -95,6 +140,11 @@ function ApplicationPage() {
             return;
         }
 
+        if (!job) {
+            setMessage('Job details are unavailable.');
+            return;
+        }
+
         const applicationData = new FormData();
 
         applicationData.append('job_id', job.id);
@@ -108,7 +158,7 @@ function ApplicationPage() {
         setMessage('');
 
         try {
-            const response = await fetch('https://gradious-careers-portal-production-034fe885.up.railway.app/api/applications', {
+            const response = await fetch(`${API_URL}/api/applications`, {
                 method: 'POST',
                 headers: {
                     Authorization: `Bearer ${token}`
@@ -118,6 +168,17 @@ function ApplicationPage() {
 
             const data = await response.json();
 
+            if (response.status === 401 || response.status === 403) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+
+                navigate('/login', {
+                    replace: true,
+                    state: { from: location.pathname }
+                });
+                return;
+            }
+
             if (response.status === 409) {
                 setAlreadyApplied(true);
                 setMessage(data.message || 'You have already applied for this job.');
@@ -125,7 +186,7 @@ function ApplicationPage() {
             }
 
             if (!response.ok) {
-                throw new Error(data.message || data.error || 'Failed to submit application.');
+                throw new Error(data.message || 'Failed to submit application.');
             }
 
             alert('Application submitted successfully!');
@@ -139,10 +200,26 @@ function ApplicationPage() {
         }
     };
 
+    if (jobLoading || checkingApplication) {
+        return (
+            <div className="application-page">
+                <Navbar />
+                <div className="application-container">
+                    <div className="application-header">
+                        <h1>Loading...</h1>
+                        <p>Please wait.</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     if (!job) {
         return (
             <div className="job-not-found">
+                <Navbar />
                 <h2>Job Not Found</h2>
+                <Link to="/jobs">Back to Jobs</Link>
             </div>
         );
     }
@@ -151,32 +228,9 @@ function ApplicationPage() {
         <div className="application-page">
             <Navbar />
 
-            {checkingApplication ? (
-                <div className="application-container">
-                    <div className="application-header">
-                        <h1>Checking Application...</h1>
-                        <p>Please wait while we check your application status.</p>
-                    </div>
-                </div>
-            ) : alreadyApplied ? (
+            {alreadyApplied ? (
                 <div className="application-container">
                     <div className="already-applied-card">
-                        <div className="already-applied-icon">
-                            <svg
-                                width="60"
-                                height="60"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            >
-                                <circle cx="12" cy="12" r="10" />
-                                <path d="m8 12 2.5 2.5L16 9" />
-                            </svg>
-                        </div>
-
                         <h1>Already Applied!</h1>
 
                         <p>
@@ -237,7 +291,10 @@ function ApplicationPage() {
                                 placeholder="Enter your phone number"
                                 value={formData.phone}
                                 onChange={(e) => {
-                                    const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                    const value = e.target.value
+                                        .replace(/\D/g, '')
+                                        .slice(0, 10);
+
                                     setFormData({
                                         ...formData,
                                         phone: value
@@ -269,7 +326,9 @@ function ApplicationPage() {
                                 }}
                                 required
                             />
-                            <small>Accepted formats: PDF, DOC, DOCX · Maximum size: 5MB</small>
+                            <small>
+                                Accepted formats: PDF, DOC, DOCX · Maximum size: 5MB
+                            </small>
                         </div>
 
                         <div className="form-group">

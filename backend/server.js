@@ -10,6 +10,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import cloudinary from './cloudinary.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,7 +23,6 @@ const ADMIN_REGISTRATION_KEY = process.env.ADMIN_REGISTRATION_KEY;
 
 const uploadsDirectory = path.join(__dirname, 'uploads');
 
-// Ensure uploads folder exists
 if (!fs.existsSync(uploadsDirectory)) {
     fs.mkdirSync(uploadsDirectory, { recursive: true });
 }
@@ -31,18 +31,11 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploaded resumes
+// Serve older resumes stored locally
 app.use('/uploads', express.static(uploadsDirectory));
 
-// Multer Storage Configuration
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, uploadsDirectory);
-    },
-    filename: (req, file, cb) => {
-        cb(null, `${Date.now()}-${Math.round(Math.random() * 1E9)}${path.extname(file.originalname).toLowerCase()}`);
-    }
-});
+// Multer Memory Storage
+const storage = multer.memoryStorage();
 
 // Resume File Validation
 const fileFilter = (req, file, cb) => {
@@ -72,6 +65,50 @@ const upload = multer({
         fileSize: 5 * 1024 * 1024
     }
 });
+
+// Upload Resume to Cloudinary
+function uploadResumeToCloudinary(file) {
+    return new Promise((resolve, reject) => {
+        const extension = path.extname(file.originalname).toLowerCase();
+
+        const safeName = path.basename(
+            file.originalname,
+            extension
+        ).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+        // PDF uses image resource type
+        // DOC and DOCX use raw resource type
+        const resourceType = extension === '.pdf' ? 'image' : 'raw';
+
+        const publicId =
+            `gradious-resumes/${Date.now()}-${Math.round(Math.random() * 1E9)}-${safeName}`;
+
+        const finalPublicId =
+            resourceType === 'raw'
+                ? `${publicId}${extension}`
+                : publicId;
+
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                resource_type: resourceType,
+                public_id: finalPublicId,
+                type: 'upload'
+            },
+            (error, result) => {
+                if (error) {
+                    console.error('Cloudinary Upload Error:', error);
+                    return reject(error);
+                }
+
+                console.log('Resume uploaded successfully:', result.secure_url);
+
+                resolve(result);
+            }
+        );
+
+        stream.end(file.buffer);
+    });
+}
 
 // JWT Authentication Middleware
 function authenticateToken(req, res, next) {
@@ -151,7 +188,7 @@ app.get('/api/jobs', (req, res) => {
     });
 });
 
-// Get Single Job by ID
+// Get Single Job
 app.get('/api/jobs/:id', (req, res) => {
     const jobId = req.params.id;
 
@@ -285,9 +322,7 @@ app.put('/api/jobs/:id', authenticateToken, authenticateAdmin, (req, res) => {
 app.delete('/api/jobs/:id', authenticateToken, authenticateAdmin, (req, res) => {
     const jobId = req.params.id;
 
-    const sql = 'DELETE FROM jobs WHERE id = ?';
-
-    db.query(sql, [jobId], (err, result) => {
+    db.query('DELETE FROM jobs WHERE id = ?', [jobId], (err, result) => {
         if (err) {
             console.error('Delete job error:', err);
 
@@ -296,7 +331,7 @@ app.delete('/api/jobs/:id', authenticateToken, authenticateAdmin, (req, res) => 
                 err.code === 'ER_ROW_IS_REFERENCED'
             ) {
                 return res.status(409).json({
-                    message: 'This job has applications. Handle those applications before deleting this job.'
+                    message: 'This job has applications. Handle those applications before deleting that job.'
                 });
             }
 
@@ -509,12 +544,12 @@ app.post('/api/login', (req, res) => {
     });
 });
 
-// Submit Job Application with Resume Upload
+// Submit Job Application with Cloudinary Resume Upload
 app.post(
     '/api/applications',
     authenticateToken,
     upload.single('resume'),
-    (req, res) => {
+    async (req, res) => {
         const {
             job_id,
             applicant_name,
@@ -526,10 +561,6 @@ app.post(
         const user_id = req.user.id;
 
         if (!job_id || !applicant_name || !email || !phone) {
-            if (req.file) {
-                fs.unlink(req.file.path, () => {});
-            }
-
             return res.status(400).json({
                 message: 'Please fill in all required fields'
             });
@@ -541,17 +572,13 @@ app.post(
             });
         }
 
-        const resume_filename = req.file.filename;
-
         const checkSql = `
             SELECT id FROM applications
             WHERE user_id = ? AND job_id = ?
         `;
 
-        db.query(checkSql, [user_id, job_id], (err, results) => {
+        db.query(checkSql, [user_id, job_id], async (err, results) => {
             if (err) {
-                fs.unlink(req.file.path, () => {});
-
                 console.error('Application check error:', err);
 
                 return res.status(500).json({
@@ -560,49 +587,77 @@ app.post(
             }
 
             if (results.length > 0) {
-                fs.unlink(req.file.path, () => {});
-
                 return res.status(409).json({
                     message: 'You have already applied for this job.'
                 });
             }
 
-            const insertSql = `
-                INSERT INTO applications
-                (job_id, user_id, applicant_name, email, phone,
-                cover_letter, resume_filename)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            `;
+            let cloudinaryResult;
 
-            db.query(
-                insertSql,
-                [
-                    job_id,
-                    user_id,
-                    applicant_name,
-                    email,
-                    phone,
-                    cover_letter || '',
-                    resume_filename
-                ],
-                (err, result) => {
-                    if (err) {
-                        fs.unlink(req.file.path, () => {});
+            try {
+                cloudinaryResult = await uploadResumeToCloudinary(req.file);
 
-                        console.error('Application insert error:', err);
+                const insertSql = `
+                    INSERT INTO applications
+                    (
+                        job_id,
+                        user_id,
+                        applicant_name,
+                        email,
+                        phone,
+                        cover_letter,
+                        resume_filename,
+                        resume_url,
+                        resume_public_id
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `;
 
-                        return res.status(500).json({
-                            message: 'Error submitting application'
+                db.query(
+                    insertSql,
+                    [
+                        job_id,
+                        user_id,
+                        applicant_name,
+                        email,
+                        phone,
+                        cover_letter || '',
+                        req.file.originalname,
+                        cloudinaryResult.secure_url,
+                        cloudinaryResult.public_id
+                    ],
+                    async (insertError, result) => {
+                        if (insertError) {
+                            console.error('Application insert error:', insertError);
+
+                            try {
+                                await cloudinary.uploader.destroy(
+                                    cloudinaryResult.public_id,
+                                    { resource_type: 'raw' }
+                                );
+                            } catch (deleteError) {
+                                console.error('Cloudinary cleanup error:', deleteError);
+                            }
+
+                            return res.status(500).json({
+                                message: 'Error submitting application'
+                            });
+                        }
+
+                        res.status(201).json({
+                            message: 'Application submitted successfully',
+                            applicationId: result.insertId,
+                            resume: cloudinaryResult.secure_url
                         });
                     }
+                );
+            } catch (error) {
+                console.error('Cloudinary upload error:', error);
 
-                    res.status(201).json({
-                        message: 'Application submitted successfully',
-                        applicationId: result.insertId,
-                        resume: resume_filename
-                    });
-                }
-            );
+                return res.status(500).json({
+                    message: 'Resume upload failed. Please try again.'
+                });
+            }
         });
     }
 );
@@ -667,13 +722,13 @@ app.get(
     }
 );
 
-// Delete Application and Resume File
+// Delete Application and Resume
 app.delete('/api/applications/:id', authenticateToken, (req, res) => {
     const applicationId = req.params.id;
     const user_id = req.user.id;
 
     const selectSql = `
-        SELECT resume_filename
+        SELECT resume_filename, resume_public_id
         FROM applications
         WHERE id = ? AND user_id = ?
     `;
@@ -693,14 +748,14 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
             });
         }
 
-        const resumeFilename = results[0].resume_filename;
+        const { resume_filename, resume_public_id } = results[0];
 
         const deleteSql = `
             DELETE FROM applications
             WHERE id = ? AND user_id = ?
         `;
 
-        db.query(deleteSql, [applicationId, user_id], (err, result) => {
+        db.query(deleteSql, [applicationId, user_id], async (err, result) => {
             if (err) {
                 console.error('Delete application error:', err);
 
@@ -709,10 +764,20 @@ app.delete('/api/applications/:id', authenticateToken, (req, res) => {
                 });
             }
 
-            if (resumeFilename) {
+            if (resume_public_id) {
+                try {
+                    await cloudinary.uploader.destroy(
+                        resume_public_id,
+                        { resource_type: 'raw' }
+                    );
+                } catch (cloudinaryError) {
+                    console.error('Cloudinary resume deletion error:', cloudinaryError);
+                }
+            } else if (resume_filename) {
+                // Remove older locally stored resumes
                 const resumePath = path.join(
                     uploadsDirectory,
-                    resumeFilename
+                    path.basename(resume_filename)
                 );
 
                 fs.unlink(resumePath, (fileErr) => {

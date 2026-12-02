@@ -1,0 +1,147 @@
+.admin-register-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #e8efff, #f5f7ff, #e6f0ff);
+    padding: 25px;
+    box-sizing: border-box;
+}
+
+.admin-register-box {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    padding: 40px;
+    border-radius: 18px;
+    box-shadow: 0 15px 45px rgba(30, 64, 175, 0.12);
+    box-sizing: border-box;
+}
+
+.admin-register-icon {
+    width: 65px;
+    height: 65px;
+    background: #eaf0ff;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    margin: 0 auto 20px;
+}
+
+.admin-register-box h2 {
+    text-align: center;
+    color: #172554;
+    font-size: 27px;
+    margin: 0 0 8px;
+    font-weight: 700;
+}
+
+.admin-register-subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.admin-input-group {
+    margin-bottom: 19px;
+}
+
+.admin-input-group label {
+    display: block;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.admin-input-group input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #dbe2ef;
+    border-radius: 9px;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+    transition: 0.3s;
+    background: #f8fafc;
+}
+
+.admin-input-group input:focus {
+    border-color: #3b82f6;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.admin-register-button {
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+    margin-top: 8px;
+}
+
+.admin-register-button:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+.admin-register-button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.admin-register-error {
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+.admin-login-text {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    margin-top: 25px;
+}
+
+.admin-login-text a {
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-login-text a:hover {
+    text-decoration: underline;
+}
+
+.admin-register-footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 25px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 480px) {
+    .admin-register-box {
+        padding: 28px 22px;
+    }
+
+    .admin-register-box h2 {
+        font-size: 23px;
+    }
+}

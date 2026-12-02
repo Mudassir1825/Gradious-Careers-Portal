@@ -10,6 +10,7 @@ import MyApplications from './pages/MyApplications.jsx';
 import AdminRegister from './pages/AdminRegister.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import AdminJobs from './pages/AdminJobs.jsx';
+import AdminApplications from './pages/AdminApplications.jsx';
 
 function App() {
     return (
@@ -25,8 +26,9 @@ function App() {
                 <Route path="/my-applications" element={<MyApplications />} />
 
                 <Route path="/admin-register" element={<AdminRegister />} />
-                <Route path="/admin-dashboard" element={<AdminDashboard />} />
+                <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/jobs" element={<AdminJobs />} />
+                <Route path="/admin/applications" element={<AdminApplications />} />
             </Routes>
         </BrowserRouter>
     );
